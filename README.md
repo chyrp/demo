@@ -38,3 +38,7 @@ The demo is a static-only Cloudflare Worker named `chyrp-demo`, served at `demo.
 
 - PHP cannot reach the network from the browser: update checks, pingbacks, trackbacks and XML-RPC are switched off in the demo's settings, and mail is not sent.
 - A demo lives in its tab. Links opened in a new tab after the first tab is closed show a note with a link to start again.
+
+## License
+
+MIT, like Chyrp; see `LICENSE`. The PHP runtime the build downloads, `@php-wasm` from WordPress Playground, is GPL-2.0-or-later.
