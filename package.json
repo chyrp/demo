@@ -1,0 +1,22 @@
+{
+  "name": "chyrp-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "chyrp": "tools/build-chyrp.sh",
+    "dev": "vite",
+    "build": "vite build && node tools/trim-dist.js",
+    "preview": "vite preview --host 127.0.0.1 --port 4318 --strictPort",
+    "deploy": "cf deploy dist",
+    "test": "node tests/smoke.mjs"
+  },
+  "dependencies": {
+    "@php-wasm/universal": "3.1.66",
+    "@php-wasm/web": "3.1.66"
+  },
+  "devDependencies": {
+    "cf": "1.1.0",
+    "playwright": "1.65.1",
+    "vite": "8.4.0"
+  }
+}

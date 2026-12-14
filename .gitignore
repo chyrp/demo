@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.build/
+public/chyrp.zip
+public/chyrp-version.txt
+.DS_Store
+.cloudflare/

@@ -1,0 +1,132 @@
+# Builds the demo, tests it in three browser engines and publishes it to
+# demo.chyrp.net.
+#
+# A push to main publishes what is on main. Chyrp's tools/publish.sh starts
+# this with a "chyrp-release" repository dispatch once a release is on Chyrp's
+# main; the daily run catches a release that missed. For a new release the
+# demo is built and tested with it first, and only then published and
+# chyrp-version updated, so a release the demo cannot run leaves the published
+# demo as it is and this run red.
+#
+# Publishing needs two repository secrets: CLOUDFLARE_API_TOKEN (permission to
+# edit Workers in the account) and CLOUDFLARE_ACCOUNT_ID.
+
+name: Demo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  repository_dispatch:
+    types: [chyrp-release]
+  schedule:
+    # Every day at 05:41 UTC.
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: demo-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+
+env:
+  PHP_VERSION: "8.4"
+  NODE_VERSION: "24"
+  UPSTREAM: chyrp/chyrp
+
+jobs:
+  demo:
+    name: Build, test and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Pick the Chyrp version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          current="$(cat chyrp-version)"
+          wanted="$current"
+          case "$EVENT" in
+            repository_dispatch|schedule|workflow_dispatch)
+              wanted="$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)"
+              wanted="${wanted#v}"
+              ;;
+          esac
+          if ! [[ "$wanted" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected Chyrp version: $wanted"
+            exit 1
+          fi
+
+          build=true
+          if [ "$wanted" = "$current" ] && { [ "$EVENT" = schedule ] || [ "$EVENT" = repository_dispatch ]; }; then
+            build=false
+            echo "::notice::The demo already runs Chyrp $current."
+          fi
+
+          echo "$wanted" > chyrp-version
+          {
+            echo "wanted=$wanted"
+            echo "changed=$([ "$wanted" = "$current" ] && echo false || echo true)"
+            echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        if: steps.version.outputs.build == 'true'
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: gd, mbstring, pdo_sqlite
+          coverage: none
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.version.outputs.build == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install
+        if: steps.version.outputs.build == 'true'
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium firefox webkit
+
+      - name: Build
+        if: steps.version.outputs.build == 'true'
+        run: |
+          npm run chyrp
+          npm run build
+
+      - name: Test
+        if: steps.version.outputs.build == 'true'
+        run: npm test
+
+      - name: Publish
+        if: steps.version.outputs.build == 'true' && github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to publish the demo."
+            exit 1
+          fi
+          npm run deploy
+
+      - name: Record the Chyrp version
+        if: steps.version.outputs.changed == 'true' && github.event_name != 'pull_request'
+        env:
+          WANTED: ${{ steps.version.outputs.wanted }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Chyrp $WANTED" chyrp-version
+          git push --quiet origin HEAD:main
+
+      - name: Check the published demo
+        if: steps.version.outputs.build == 'true' && github.event_name != 'pull_request'
+        env:
+          DEMO_URL: https://demo.chyrp.net
+        run: npm test

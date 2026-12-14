@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Try Chyrp without installing anything. This demo runs a complete Chyrp site inside your browser.">
+<title>Chyrp Demo</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+    :root {
+        --bar: #1d2126; --bar-text: #e9ebee; --bar-muted: #9aa3ad; --bar-line: #3a424b; --button: #2b323a;
+        --page: #f4f4f1; --text: #23272b; --muted: #5d666f; --accent: #4a8fd8; --error: #b3261e;
+    }
+    @media (prefers-color-scheme: dark) {
+        :root { --page: #15181b; --text: #e6e8ea; --muted: #9aa3ad; --error: #ff8a80; }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; flex-direction: column; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page); color: var(--text); }
+
+    header { display: flex; flex-wrap: wrap; gap: .5em .75em; align-items: center; padding: .55em 1em; background: var(--bar); color: var(--bar-text); }
+    header h1 { font-size: 1em; margin: 0 .25em 0 0; font-weight: 650; letter-spacing: .01em; }
+    header h1 small { font-weight: 400; color: var(--bar-muted); margin-left: .35em; }
+    header nav { display: flex; gap: .4em; }
+    header button { font: inherit; padding: .3em .85em; border: 1px solid var(--bar-line); border-radius: 6px; background: var(--button); color: var(--bar-text); cursor: pointer; }
+    header button:hover:not(:disabled) { border-color: var(--accent); }
+    header button:focus-visible, header a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    header button:disabled { opacity: .45; cursor: default; }
+    .login { color: var(--bar-muted); white-space: nowrap; }
+    .login code { font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--bar-text); background: var(--button); padding: .1em .4em; border-radius: 4px; }
+    .note { margin-left: auto; color: var(--bar-muted); text-align: right; }
+    .note a { color: var(--bar-text); }
+
+    main { flex: 1; display: flex; min-height: 0; position: relative; }
+    iframe { flex: 1; width: 100%; border: 0; background: #fff; display: none; }
+    body.ready iframe { display: block; }
+    #loading { margin: auto; padding: 2em 1.5em; max-width: 34em; text-align: center; }
+    body.ready #loading { display: none; }
+    #loading h2 { font-size: 1.5em; margin: 0 0 .4em; font-weight: 650; }
+    #loading p { margin: .4em 0; color: var(--muted); }
+    #status { color: var(--text); font-variant-numeric: tabular-nums; }
+    #error { color: var(--error); white-space: pre-wrap; text-align: left; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow: auto; max-height: 40vh; }
+    .bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 25%, transparent); overflow: hidden; margin: 1.2em auto; max-width: 16em; }
+    .bar::after { content: ""; display: block; height: 100%; width: 40%; border-radius: 2px; background: var(--accent); animation: slide 1.2s ease-in-out infinite; }
+    body.failed .bar { display: none; }
+    @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-reduced-motion: reduce) { .bar::after { animation: none; width: 100%; opacity: .5; } }
+    @media (max-width: 640px) { .note { margin-left: 0; text-align: left; width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+    <h1>Chyrp Demo<small id="version"></small></h1>
+    <nav aria-label="Demo">
+        <button id="home" disabled>Site</button>
+        <button id="admin" disabled>Admin</button>
+        <button id="reset" disabled title="Throw away your changes and start again">Start over</button>
+    </nav>
+    <span class="login">You are logged in as <code>admin</code>, password <code>admin</code></span>
+    <span class="note">Runs in your browser. Nothing is saved. <a href="https://chyrp.net/" target="_blank" rel="noopener">chyrp.net</a></span>
+</header>
+<main>
+    <div id="loading">
+        <h2>Starting your own Chyrp</h2>
+        <p>This demo runs a complete Chyrp site, PHP and database included, inside this browser tab. The first visit downloads about 8&nbsp;MB.</p>
+        <div class="bar" role="presentation"></div>
+        <p id="status" role="status">Loading…</p>
+        <p id="error"></p>
+    </div>
+    <iframe id="site" title="Chyrp demo site"></iframe>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
