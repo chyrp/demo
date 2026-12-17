@@ -56,6 +56,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
         await frame.locator('.post').first().waitFor({ timeout: 30000 });
         const posts = await frame.locator('.post').count();
         if (posts < 3) throw new Error(`Only ${posts} posts on the front page.`);
+        if (await frame.locator('#debug').count()) throw new Error('The front page shows the debug panel.');
 
         if (errors.length) throw new Error('Script errors: ' + errors.join('; '));
         console.log(`ok   ${name}: Chyrp ${version}, ${posts} posts on the front page`);

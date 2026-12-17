@@ -1,8 +1,9 @@
 <?php
 /*
  * Adjusts the freshly installed site for the demo: the database path it has in
- * the browser, clean URLs, nothing that needs the network, and an Admin group
- * holding every permission the enabled modules added.
+ * the browser, clean URLs, nothing that needs the network, no debug panel (every
+ * visitor is an administrator here), and an Admin group holding every permission
+ * the enabled modules added.
  *
  *   php tools/demo-settings.php <www dir> <database file used for the install>
  */
@@ -32,6 +33,14 @@ foreach ($settings as $name => $value) {
 }
 
 file_put_contents($file, $config);
+
+$file = $www.'/includes/common.php';
+$common = str_replace("define('DEBUG', true);", "define('DEBUG', false);", file_get_contents($file), $count);
+
+if ($count !== 1)
+    exit("demo-settings: DEBUG is not set to true in common.php.\n");
+
+file_put_contents($file, $common);
 
 $db = new PDO('sqlite:'.$database);
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
